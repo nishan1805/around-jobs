@@ -5,6 +5,7 @@ export const categories = [
   "Healthcare support",
   "Office admin",
   "Technology",
+  "Construction",
 ] as const;
 
 export type Category = (typeof categories)[number];
@@ -43,7 +44,7 @@ export type JobStatus = "live" | "paused" | "closed" | "expired";
 export type ListingSample = Exclude<JobStatus, "live">;
 
 /** All relative dates in the sample data ("Posted 2d ago") are measured from this day. */
-export const SAMPLE_TODAY = "2026-10-14";
+export const SAMPLE_TODAY = process.env.NEXT_PUBLIC_DEMO_DAY ?? new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" }).format(new Date());
 
 export type City = {
   slug: string;
@@ -112,6 +113,8 @@ type JobOptions = {
   status?: ListingSample;
   /** Days from SAMPLE_TODAY until applications close, for "Expiring soon" samples. */
   expiresIn?: number;
+  postedOn?: string;
+  applicants?: number;
   code?: string;
   slug?: string;
   summary?: string;
@@ -297,7 +300,7 @@ const companySeeds: CompanySeed[] = [
   {
     slug: "raipur-builder",
     name: "Raipur Builder Pvt. Ltd.",
-    category: "Office admin",
+    category: "Construction",
     area: "Shankar Nagar",
     streetAddress: "Plot 14, Shankar Nagar Main Road",
     postalCode: "492007",
@@ -312,6 +315,9 @@ const companySeeds: CompanySeed[] = [
         {
           experience: [2, 5],
           code: "AR-001",
+          postedOn: "2026-10-31",
+          applicants: 2,
+          expiresIn: 21,
           slug: "site-engineer",
           summary:
             "Raipur Builder Pvt. Ltd. is hiring a Site Engineer in Raipur, Chhattisgarh. You'll supervise residential construction, coordinate contractors, and keep daily work aligned with the drawings, quality checks and safety standards.",
@@ -433,6 +439,11 @@ const categoryCopy: Record<Category, { pitch: string; responsibilities: string[]
       "Organised, punctual and good on the phone",
     ],
   },
+  Construction: {
+    pitch: "Coordinate residential construction projects in Raipur.",
+    responsibilities: ["Track daily site progress", "Coordinate with contractors and suppliers"],
+    requirements: ["Experience on construction projects", "Clear communication and record keeping"],
+  },
   Technology: {
     pitch: "Work on products used by thousands of people across Chhattisgarh, with mentoring from a small senior team.",
     responsibilities: [
@@ -483,6 +494,12 @@ const categoryExtras: Record<
     education: "Graduate in any discipline (preferred)",
     benefits: ["Fixed day shift", "Provident fund", "Paid weekly off"],
   },
+  Construction: {
+    skills: ["Site supervision", "Quantity estimation", "Safety compliance"],
+    skillNotes: ["Able to read site plans and maintain progress records"],
+    education: "Diploma or degree in civil engineering preferred",
+    benefits: ["Paid weekly off"],
+  },
   Technology: {
     skills: ["JavaScript", "Git", "Problem solving", "English"],
     skillNotes: ["Comfortable reading documentation", "Willing to learn new tools"],
@@ -531,7 +548,7 @@ export const jobs: Job[] = companySeeds.flatMap((seed, companyIndex) => {
   const copy = categoryCopy[seed.category];
   const extras = categoryExtras[seed.category];
   return seed.jobs.map(([title, employmentType, min, max, options = {}], jobIndex) => {
-    const datePosted = addDays("2026-09-30", (companyIndex * 3 + jobIndex * 2) % 14);
+    const datePosted = options.postedOn ?? addDays(SAMPLE_TODAY, ((companyIndex * 3 + jobIndex * 2) % 14) - 14);
     const [expMin, expMax] = options.experience ?? defaultExperience[(companyIndex + jobIndex) % defaultExperience.length];
     const status = options.status ?? "live";
     return {
@@ -551,7 +568,7 @@ export const jobs: Job[] = companySeeds.flatMap((seed, companyIndex) => {
             ? addDays(SAMPLE_TODAY, options.expiresIn)
             : addDays(datePosted, 31),
       status,
-      applicants: ((companyIndex * 7 + jobIndex * 5) % 28) + 3,
+      applicants: options.applicants ?? (((companyIndex * 7 + jobIndex * 5) % 28) + 3),
       summary: options.summary ?? `${company.name} is hiring a ${title} at its ${company.area} location in ${raipur.name}. ${copy.pitch}`,
       responsibilities: options.responsibilities ?? copy.responsibilities,
       requirements: options.requirements ?? copy.requirements,
