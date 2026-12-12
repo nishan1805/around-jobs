@@ -9,7 +9,7 @@ import { Chip } from "@/components/jobs/chip";
 import { SeekerPage } from "@/components/seeker-page";
 import { buttonVariants } from "@/components/ui/button";
 import { useSearchParam } from "@/hooks/use-search-param";
-import { isClosedApplication, type ApplicationListFilter } from "@/lib/applications";
+import { applicationFilters, type ApplicationListFilter } from "@/lib/applications";
 import { jobs, type Job } from "@/lib/jobs";
 import { useSeeker, type Application } from "@/lib/seeker-store";
 import { cn } from "@/lib/utils";
@@ -18,12 +18,6 @@ const INTRO = "Track your applications and follow their progress.";
 const jobsBySlug = new Map(jobs.map((job) => [job.slug, job]));
 
 type Row = { application: Application; job: Job };
-
-const filters: { key: ApplicationListFilter; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "progress", label: "In progress" },
-  { key: "closed", label: "Closed" },
-];
 
 export function ApplicationsView() {
   return (
@@ -62,14 +56,15 @@ function ApplicationsContent() {
     return <ApplicationsEmpty />;
   }
 
-  const counts = {
-    all: rows.length,
-    progress: rows.filter((row) => !isClosedApplication(row.application, row.job)).length,
-    closed: rows.filter((row) => isClosedApplication(row.application, row.job)).length,
-  };
+  const counts = Object.fromEntries(
+    applicationFilters.map(({ key }) => [
+      key,
+      key === "all" ? rows.length : rows.filter((row) => row.application.stage === key).length,
+    ]),
+  ) as Record<ApplicationListFilter, number>;
   const needle = query.trim().toLowerCase();
   const visible = rows
-    .filter((row) => (filter === "all" ? true : filter === "closed" ? isClosedApplication(row.application, row.job) : !isClosedApplication(row.application, row.job)))
+    .filter((row) => (filter === "all" ? true : row.application.stage === filter))
     .filter((row) => {
       if (!needle) return true;
       return `${row.job.title} ${row.job.company.name}`.toLowerCase().includes(needle);
@@ -87,7 +82,7 @@ function ApplicationsContent() {
       </header>
 
       <div role="group" aria-label="Filter applications" className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
-        {filters.map(({ key, label }) => (
+        {applicationFilters.map(({ key, label }) => (
           <Chip key={key} selected={filter === key} onClick={() => setFilter(key)} className="h-8 px-3">
             {label} ({counts[key]})
           </Chip>
@@ -146,7 +141,7 @@ function ApplicationsContent() {
 
       {visible.length === 0 ? (
         <p className="rounded-2xl border border-dashed bg-surface-default px-6 py-10 text-center text-body-sm-regular text-text-secondary">
-          No applications match this search.
+          {needle ? "No applications match this search." : "No applications with this status."}
         </p>
       ) : (
         <ul aria-label="Applications" className="flex flex-col gap-3">

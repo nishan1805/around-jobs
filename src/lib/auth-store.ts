@@ -19,6 +19,9 @@ export type User = {
   profileSkipped: boolean;
 };
 
+export const DEMO_SEEKER_NAME = "Nishan Kumar Mondal";
+export const DEMO_SEEKER_PHONE = "9876543210";
+
 export const SAMPLE_OTP = "123456";
 export const OTP_LENGTH = 6;
 export const OTP_ATTEMPTS = 3;
@@ -98,6 +101,20 @@ export const authActions = {
   updateProfile(patch: Partial<Omit<User, "phone">>) {
     const current = read();
     if (current) write({ ...current, ...patch });
+  },
+  /** One-click prototype session for the shared demo candidate. The OTP flow stays available. */
+  signInDemo() {
+    const next: User = {
+      phone: DEMO_SEEKER_PHONE,
+      name: DEMO_SEEKER_NAME,
+      city: "Raipur, Chhattisgarh",
+      preferredTypes: ["FULL_TIME"],
+      preferredCategories: [],
+      resumeName: "Resume_Nishan_Kumar_Mondal.pdf",
+      profileSkipped: false,
+    };
+    write(next);
+    return next;
   },
   logout() {
     write(null);

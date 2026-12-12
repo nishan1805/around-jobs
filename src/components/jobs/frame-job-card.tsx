@@ -124,7 +124,7 @@ export function FrameJobCardView({
               {card.posted}
             </p>
           </div>
-          <ApplyButton jobSlug={SAMPLE_APPLY_SLUG} status="open" className="pointer-events-auto relative z-1" />
+          <ApplyButton jobSlug={SAMPLE_APPLY_SLUG} status="live" className="pointer-events-auto relative z-1" />
         </div>
       ) : (
         <div className={cn("flex items-center justify-between gap-3", onOpen && "pointer-events-none")}>

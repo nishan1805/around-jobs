@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ApplyFlow } from "@/components/apply/apply-flow";
-import { getAllJobs, getJobBySlug } from "@/lib/jobs";
+import { getAllJobs, getJobBySlug, jobRouteKeys } from "@/lib/jobs";
 
 /** Every slug is prerendered, so the page blocks on its params instead of streaming a shell. */
 export const instant = false;
 
 export async function generateStaticParams() {
   const jobs = await getAllJobs();
-  return jobs.map((job) => ({ jobSlug: job.slug }));
+  return jobs.flatMap((job) => jobRouteKeys(job).map((jobSlug) => ({ jobSlug })));
 }
 
 export async function generateMetadata({ params }: PageProps<"/apply/[jobSlug]">): Promise<Metadata> {

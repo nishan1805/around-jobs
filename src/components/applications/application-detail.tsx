@@ -15,8 +15,8 @@ import { MobileHeader } from "@/components/mobile-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { applicationBadge, applicationDisplayId, isEnded } from "@/lib/applications";
-import { employmentTypes, experienceLabel, formatDate, isOpen, jobPath, type Job } from "@/lib/jobs";
+import { applicationBadge, applicationDisplayId, canWithdraw, stageLabels } from "@/lib/applications";
+import { employmentTypes, experienceLabel, formatDate, jobPath, jobTitleWithCode, type Job } from "@/lib/jobs";
 import { applicationFor, seekerActions, useSeeker, type Application, type ApplicationEvent } from "@/lib/seeker-store";
 import { cn } from "@/lib/utils";
 
@@ -34,67 +34,31 @@ function place(job: Job) {
 
 type Activity = { title: string; body: string; on?: string; current: boolean };
 
+const timelineCopy: Record<Application["stage"], string> = {
+  applied: "You applied for this job.",
+  viewed: "The employer viewed your application.",
+  shortlisted: "The employer shortlisted your application.",
+  interviewing: "The employer moved this application to interviewing.",
+  hired: "The employer hired you for this role.",
+  rejected: "The employer rejected this application.",
+  withdrawn: "You withdrew your application for this job.",
+};
+
 function activity(application: Application): Activity[] {
   const eventOn = (stage: ApplicationEvent["stage"]) => application.history.find((event) => event.stage === stage)?.on;
-  const steps: Activity[] = [
-    {
-      title: "Application Submitted",
-      body: "You applied for this job.",
-      on: eventOn("applied") ?? application.appliedOn,
-      current: false,
-    },
-  ];
-  if (eventOn("viewed") || application.stage === "viewed") {
-    steps.push({
-      title: "Application Viewed",
-      body: "The employer viewed your application.",
-      on: eventOn("viewed"),
-      current: false,
-    });
-  }
-  if (application.stage === "applied" || application.stage === "viewed") {
-    steps.push({
-      title: "Under Review",
-      body: "Your application is currently under review.",
-      on: eventOn("viewed") ?? application.appliedOn,
-      current: true,
-    });
-  }
-  if (eventOn("shortlisted") || application.stage === "shortlisted") {
-    steps.push({
-      title: "Shortlisted",
-      body: "The employer shortlisted your application.",
-      on: eventOn("shortlisted"),
-      current: application.stage === "shortlisted",
-    });
-  }
-  if (eventOn("interview") || application.stage === "interview") {
-    steps.push({
-      title: "Interviewing",
-      body: application.interviewOn
-        ? `Your interview is on ${formatDate(application.interviewOn)}.`
-        : "The employer scheduled an interview.",
-      on: eventOn("interview") ?? application.interviewOn,
-      current: application.stage === "interview",
-    });
-  }
-  if (application.stage === "rejected") {
-    steps.push({
-      title: "Not selected",
-      body: "The employer chose other candidates.",
-      on: eventOn("rejected"),
-      current: true,
-    });
-  }
-  if (application.stage === "withdrawn") {
-    steps.push({
-      title: "Application Withdrawn",
-      body: "You withdrew your application for this job.",
-      on: eventOn("withdrawn"),
-      current: true,
-    });
-  }
-  return steps;
+  const reached = new Set<Application["stage"]>([application.stage, "applied", ...application.history.map((event) => event.stage)]);
+  const order: Application["stage"][] = ["applied", "viewed", "shortlisted", "interviewing", "hired", "rejected", "withdrawn"];
+  return order
+    .filter((stage) => reached.has(stage))
+    .map((stage) => ({
+      title: stageLabels[stage],
+      body:
+        stage === "interviewing" && application.interviewOn
+          ? `Your interview is on ${formatDate(application.interviewOn)}.`
+          : timelineCopy[stage],
+      on: eventOn(stage) ?? (stage === "applied" ? application.appliedOn : application.interviewOn && stage === "interviewing" ? application.interviewOn : undefined),
+      current: stage === application.stage,
+    }));
 }
 
 /** S13 application detail. View Job opens the same map job sheet as a card on the map. */
@@ -182,8 +146,8 @@ function ApplicationBody({
   application: Application;
   onWithdraw: () => void;
 }) {
-  const badge = applicationBadge(application, job);
-  const ended = isEnded(application) || !isOpen(job);
+  const badge = applicationBadge(application);
+  const ended = !canWithdraw(application);
   const submission = application.submission;
   const withdrawnOn = application.history.find((event) => event.stage === "withdrawn")?.on;
   const steps = activity(application);
@@ -199,7 +163,7 @@ function ApplicationBody({
             {initials(job.company.name)}
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="text-heading-semibold text-text-primary">{job.title}</h1>
+            <h1 className="text-heading-semibold text-text-primary">{jobTitleWithCode(job)}</h1>
             <p className="mt-1 flex items-center gap-1 text-body-sm-regular text-text-secondary">
               {job.company.name}
               {job.company.verified && <Icon name="verified" className="size-5 text-success-700" />}

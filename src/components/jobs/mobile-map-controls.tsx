@@ -6,6 +6,7 @@ import { AccountButton } from "@/components/auth/account-button";
 import { Icon } from "@/components/icon";
 import { GrabHandle, useSheetDrag } from "@/components/jobs/panels/panel-parts";
 import { useUnreadCount } from "@/lib/alerts";
+import { jobPath, jobTitleWithCode, sharedDemoJob } from "@/lib/jobs";
 import { POPULAR_AREAS } from "@/lib/seeker-design-seed";
 import { cn } from "@/lib/utils";
 
@@ -168,7 +169,12 @@ export function MapPeek({ title, onOpenList, className }: { title: string; onOpe
           <p aria-live="polite" className="text-body-semibold text-text-primary">
             {title}
           </p>
-          <p className="text-label-medium text-text-secondary">Sample listings · swipe up for list</p>
+          <p className="truncate text-label-medium text-text-secondary">
+            <Link href={jobPath(sharedDemoJob)} className="text-brand-primary">
+              {jobTitleWithCode(sharedDemoJob)}
+            </Link>
+            <span> · swipe up for list</span>
+          </p>
         </div>
         <button
           type="button"

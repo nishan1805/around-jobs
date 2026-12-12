@@ -37,7 +37,10 @@ export const experienceBuckets = {
 
 export type ExperienceBucket = keyof typeof experienceBuckets;
 
-export type JobStatus = "open" | "expired" | "closed";
+/** Seeker-facing listing state. Only `live` accepts applications. */
+export type JobStatus = "live" | "paused" | "closed" | "expired";
+
+export type ListingSample = Exclude<JobStatus, "live">;
 
 /** All relative dates in the sample data ("Posted 2d ago") are measured from this day. */
 export const SAMPLE_TODAY = "2026-10-14";
@@ -84,6 +87,10 @@ export type Job = {
   skillNotes: string[];
   education: string;
   benefits: string[];
+  /** Cross-module id, for example AR-001. */
+  code?: string;
+  /** Marks the one paused, closed, or expired listing used as a direct-link sample. */
+  listingSample?: ListingSample;
   company: Company;
   city: City;
 };
@@ -102,9 +109,16 @@ type JobOptions = {
   experience?: [number, number];
   mode?: WorkMode;
   salaryHidden?: boolean;
-  status?: Exclude<JobStatus, "open">;
+  status?: ListingSample;
   /** Days from SAMPLE_TODAY until applications close, for "Expiring soon" samples. */
   expiresIn?: number;
+  code?: string;
+  slug?: string;
+  summary?: string;
+  skills?: string[];
+  responsibilities?: string[];
+  requirements?: string[];
+  listingSample?: ListingSample;
 };
 
 type JobSeed = [title: string, type: EmploymentType, min: number, max: number, options?: JobOptions];
@@ -237,7 +251,7 @@ const companySeeds: CompanySeed[] = [
     jobs: [
       ["Pharmacy Assistant", "FULL_TIME", 14000, 18000],
       ["Lab Sample Collector", "FULL_TIME", 13000, 17000],
-      ["Night Shift Pharmacist", "FULL_TIME", 25000, 32000, { experience: [3, 5], status: "closed" }],
+      ["Night Shift Pharmacist", "FULL_TIME", 25000, 32000, { experience: [3, 5], status: "closed", listingSample: "closed" }],
       ["Patient Care Attendant", "FULL_TIME", 12000, 16000],
     ],
   },
@@ -282,13 +296,56 @@ const companySeeds: CompanySeed[] = [
   },
   {
     slug: "raipur-builder",
-    name: "Raipur Builder",
+    name: "Raipur Builder Pvt. Ltd.",
     category: "Office admin",
     area: "Shankar Nagar",
-    streetAddress: "Near Shankar Nagar Chowk",
+    streetAddress: "Plot 14, Shankar Nagar Main Road",
     postalCode: "492007",
     position: [21.2512, 81.6588],
-    jobs: [["Site Supervisor", "FULL_TIME", 18000, 24000, { experience: [1, 3], expiresIn: 4 }]],
+    jobs: [
+      ["Site Supervisor", "FULL_TIME", 18000, 24000, { experience: [1, 3], expiresIn: 4 }],
+      [
+        "Site Engineer",
+        "FULL_TIME",
+        25000,
+        35000,
+        {
+          experience: [2, 5],
+          code: "AR-001",
+          slug: "site-engineer",
+          summary:
+            "Raipur Builder Pvt. Ltd. is hiring a Site Engineer in Raipur, Chhattisgarh. You'll supervise residential construction, coordinate contractors, and keep daily work aligned with the drawings, quality checks and safety standards.",
+          skills: ["Site supervision", "AutoCAD", "Quantity estimation", "BOQ preparation", "Safety compliance"],
+          responsibilities: [
+            "Supervise residential construction on active sites in Raipur",
+            "Coordinate contractors and track daily progress against the drawings",
+            "Check quality and safety before the next stage of work",
+            "Report site issues to the project lead the same day",
+          ],
+          requirements: [
+            "2–5 years of site engineering experience",
+            "Comfortable with AutoCAD drawings, BOQs and quantity estimation",
+            "Willing to work on active construction sites",
+          ],
+        },
+      ],
+      [
+        "Site Accountant",
+        "FULL_TIME",
+        20000,
+        28000,
+        {
+          experience: [1, 3],
+          status: "paused",
+          listingSample: "paused",
+          code: "AR-006",
+          slug: "site-accountant",
+          summary:
+            "Site billing and contractor payments for Raipur Builder Pvt. Ltd. in Raipur. The employer has paused this listing, so it is not accepting applications.",
+          skills: ["Tally", "Site billing", "MS Excel"],
+        },
+      ],
+    ],
   },
   {
     slug: "pandri-textiles",
@@ -300,7 +357,7 @@ const companySeeds: CompanySeed[] = [
     position: [21.2527, 81.6451],
     jobs: [
       ["Saree Sales Associate", "FULL_TIME", 13000, 17000],
-      ["Tailoring Assistant", "PART_TIME", 9000, 12000, { status: "expired" }],
+      ["Tailoring Assistant", "PART_TIME", 9000, 12000, { status: "expired", listingSample: "expired" }],
     ],
   },
 ];
@@ -476,9 +533,9 @@ export const jobs: Job[] = companySeeds.flatMap((seed, companyIndex) => {
   return seed.jobs.map(([title, employmentType, min, max, options = {}], jobIndex) => {
     const datePosted = addDays("2026-09-30", (companyIndex * 3 + jobIndex * 2) % 14);
     const [expMin, expMax] = options.experience ?? defaultExperience[(companyIndex + jobIndex) % defaultExperience.length];
-    const status = options.status ?? "open";
+    const status = options.status ?? "live";
     return {
-      slug: `${slugify(title)}-${company.slug}`,
+      slug: options.slug ?? `${slugify(title)}-${company.slug}`,
       title,
       category: seed.category,
       employmentType,
@@ -495,10 +552,13 @@ export const jobs: Job[] = companySeeds.flatMap((seed, companyIndex) => {
             : addDays(datePosted, 31),
       status,
       applicants: ((companyIndex * 7 + jobIndex * 5) % 28) + 3,
-      summary: `${company.name} is hiring a ${title} at its ${company.area} location in ${raipur.name}. ${copy.pitch}`,
-      responsibilities: copy.responsibilities,
-      requirements: copy.requirements,
+      summary: options.summary ?? `${company.name} is hiring a ${title} at its ${company.area} location in ${raipur.name}. ${copy.pitch}`,
+      responsibilities: options.responsibilities ?? copy.responsibilities,
+      requirements: options.requirements ?? copy.requirements,
       ...extras,
+      skills: options.skills ?? extras.skills,
+      ...(options.code ? { code: options.code } : {}),
+      ...(options.listingSample ? { listingSample: options.listingSample } : {}),
       company,
       city: raipur,
     };
@@ -507,7 +567,51 @@ export const jobs: Job[] = companySeeds.flatMap((seed, companyIndex) => {
 
 export const jobPath = (job: Pick<Job, "slug" | "city">) => `/jobs/${job.city.slug}/${job.slug}`;
 
-export const isOpen = (job: Pick<Job, "status">) => job.status === "open";
+export const LISTING_STATUS_LABEL: Record<JobStatus, string> = {
+  live: "Live",
+  paused: "Paused",
+  closed: "Closed",
+  expired: "Expired",
+};
+
+/** Banner copy for listings that do not accept applications. */
+export function unavailableMessage(status: JobStatus): string | null {
+  switch (status) {
+    case "paused":
+      return "This job is currently paused by the employer.";
+    case "closed":
+      return "This job is closed and no longer accepting applications.";
+    case "expired":
+      return "This job listing has expired.";
+    default:
+      return null;
+  }
+}
+
+export const jobTitleWithCode = (job: Pick<Job, "title" | "code">) => (job.code ? `${job.title} (${job.code})` : job.title);
+
+const jobKey = (job: Pick<Job, "slug" | "code">, key: string) =>
+  job.slug === key || job.code?.toLowerCase() === key.toLowerCase();
+
+export function jobByKey(list: readonly Job[], key: string) {
+  return list.find((job) => jobKey(job, key)) ?? null;
+}
+
+function requiredJob(predicate: (job: Job) => boolean, label: string) {
+  const job = jobs.find(predicate);
+  if (!job) throw new Error(label);
+  return job;
+}
+
+/** Shared demo role: Site Engineer (AR-001) at Raipur Builder Pvt. Ltd. */
+export const sharedDemoJob = requiredJob((job) => job.code === "AR-001", "Missing Site Engineer (AR-001)");
+
+/** Direct-link samples. These stay out of live search results. */
+export const unavailableSamples: Record<ListingSample, Job> = {
+  paused: requiredJob((job) => job.listingSample === "paused", "Missing paused sample job"),
+  closed: requiredJob((job) => job.listingSample === "closed", "Missing closed sample job"),
+  expired: requiredJob((job) => job.listingSample === "expired", "Missing expired sample job"),
+};
 
 export const experienceLabel = ({ min, max }: Job["experience"]) =>
   max === 0 ? "Fresher" : `${min}–${max} yrs`;
@@ -536,10 +640,17 @@ export function locationLine(job: Job, from: [number, number]) {
 const daysBetween = (fromIso: string, toIso: string) =>
   Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86_400_000);
 
-/** Past "Apply by" dates close the role even when the seed status is still open. */
+/** Past "Apply by" dates expire a live role. Paused, closed and expired stay as seeded. */
 export function listingStatus(job: Pick<Job, "status" | "validThrough">): JobStatus {
-  if (job.status !== "open") return job.status;
-  return daysBetween(SAMPLE_TODAY, job.validThrough) < 0 ? "expired" : "open";
+  if (job.status !== "live") return job.status;
+  return daysBetween(SAMPLE_TODAY, job.validThrough) < 0 ? "expired" : "live";
+}
+
+/** Live listings accept applications. Paused, closed and expired do not. */
+export const isOpen = (job: Pick<Job, "status" | "validThrough">) => listingStatus(job) === "live";
+
+export function jobRouteKeys(job: Pick<Job, "slug" | "code">) {
+  return job.code && job.code !== job.slug ? [job.slug, job.code] : [job.slug];
 }
 
 export function timeAgo(isoDate: string) {
@@ -568,11 +679,11 @@ export function relativeDay(isoDate: string) {
 }
 
 export async function getJob(citySlug: string, jobSlug: string) {
-  return jobs.find((job) => job.city.slug === citySlug && job.slug === jobSlug) ?? null;
+  return jobs.find((job) => job.city.slug === citySlug && jobKey(job, jobSlug)) ?? null;
 }
 
 export async function getJobBySlug(jobSlug: string) {
-  return jobs.find((job) => job.slug === jobSlug) ?? null;
+  return jobByKey(jobs, jobSlug);
 }
 
 export async function getAllJobs() {

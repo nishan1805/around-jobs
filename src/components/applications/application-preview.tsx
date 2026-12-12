@@ -54,7 +54,7 @@ export function ApplicationPreview({
               />
               <div className="flex flex-col gap-1">
                 <p className="text-body-sm-medium text-text-primary">{eventText(event, application)}</p>
-                <p className="text-label-medium text-text-tertiary">{eventWhen(event, application)}</p>
+                <p className="text-label-medium text-text-tertiary">{eventWhen(event)}</p>
               </div>
             </li>
           ))}

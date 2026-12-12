@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/icon";
 import { Chip } from "@/components/jobs/chip";
 import { FrameJobCardView } from "@/components/jobs/frame-job-card";
+import { jobPath, sharedDemoJob, unavailableSamples } from "@/lib/jobs";
 import { browseListSeed } from "@/lib/seeker-design-seed";
 import { TopBar } from "@/components/jobs/top-bar";
 import { clusterMarkerHtml, companyMarkerHtml } from "@/components/map/markers";
@@ -19,6 +20,10 @@ const control =
   "flex h-11 w-full items-center rounded-sm border bg-surface-default px-3 text-body-sm-regular outline-none";
 
 const links = [
+  ["Live · Site Engineer (AR-001)", jobPath(sharedDemoJob)],
+  ["Paused sample", jobPath(unavailableSamples.paused)],
+  ["Closed sample", jobPath(unavailableSamples.closed)],
+  ["Expired sample", jobPath(unavailableSamples.expired)],
   ["S00 Jobs home", "/"],
   ["S01 Employer overview", "/?company=raipur-builder"],
   ["S01 one job", "/?company=raipur-builder&employer=one"],

@@ -36,6 +36,40 @@ function useCountdown(seconds: number, runKey: number) {
 
 const formatTimer = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
+function DemoSignIn({
+  busy,
+  onSignedIn,
+  onReset,
+}: {
+  busy: boolean;
+  onSignedIn: (user: User) => void;
+  onReset: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <span className="h-px flex-1 bg-grey-200" />
+        <span className="text-label-medium text-text-tertiary">or</span>
+        <span className="h-px flex-1 bg-grey-200" />
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        shape="rect"
+        className="h-auto min-h-11 w-full whitespace-normal px-4 py-2 text-center"
+        disabled={busy}
+        onClick={() => {
+          const demo = authActions.signInDemo();
+          onReset();
+          onSignedIn(demo);
+        }}
+      >
+        Continue as Nishan Kumar Mondal (Demo)
+      </Button>
+    </div>
+  );
+}
+
 function OtpInput({
   value,
   onChange,
@@ -272,6 +306,7 @@ export function LoginDialog({
               "Send OTP"
             )}
           </Button>
+          <DemoSignIn busy={busy} onSignedIn={onLoggedIn} onReset={reset} />
           <p className="text-label-medium text-text-tertiary">
             By continuing you agree to the{" "}
             <Link href="/terms" className="text-brand-primary underline">
@@ -346,6 +381,7 @@ export function LoginDialog({
               )}
             </p>
           )}
+          <DemoSignIn busy={busy} onSignedIn={onLoggedIn} onReset={reset} />
           <Button
             type="submit"
             shape="rect"

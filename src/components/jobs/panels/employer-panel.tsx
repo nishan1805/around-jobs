@@ -10,6 +10,7 @@ import { useSeekerActions } from "@/components/auth/use-seeker-actions";
 import {
   experienceLabel,
   formatRupees,
+  jobTitleWithCode,
   timeAgo,
   type Company,
   type EmploymentType,
@@ -31,7 +32,7 @@ const cardEmployment: Record<EmploymentType, string> = {
 function toCard(job: Job, cityName: string): FrameJobCard {
   return {
     id: job.slug,
-    title: job.title,
+    title: jobTitleWithCode(job),
     location: `${job.company.area}, ${cityName}`,
     salary: job.salaryDisclosed
       ? `${formatRupees(job.salary.min)} – ${formatRupees(job.salary.max)}`
