@@ -24,6 +24,7 @@ import {
   distanceKm,
   employmentTypes,
   isOpen,
+  jobByKey,
   workModes,
   type Category,
   type City,
@@ -104,7 +105,8 @@ export function JobsExplorer({ jobs, companies, city }: { jobs: Job[]; companies
   }
   const linkedPanel = (): Panel => {
     const list: Panel = viewParam === "list" ? { kind: "list" } : none;
-    if (jobParam && jobs.some((item) => item.slug === jobParam)) return { kind: "job", slug: jobParam, back: list };
+    const linkedJob = jobParam ? jobByKey(jobs, jobParam) : null;
+    if (linkedJob) return { kind: "job", slug: linkedJob.slug, back: list };
     if (companyParam && companies.some((item) => item.slug === companyParam))
       return { kind: "company", slug: companyParam, back: list };
     if (filtersParam === "open") return { kind: "filters", back: list };

@@ -49,7 +49,7 @@ export const toggleValue = <T>(list: T[], value: T) =>
 
 const matchesQuery = (job: Job, query: string) => {
   if (!query) return true;
-  const haystack = `${job.title} ${job.company.name} ${job.company.area} ${job.category}`.toLowerCase();
+  const haystack = `${job.title} ${job.code ?? ""} ${job.company.name} ${job.company.area} ${job.category}`.toLowerCase();
   return query
     .toLowerCase()
     .split(/\s+/)

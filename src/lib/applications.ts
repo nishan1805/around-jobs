@@ -1,34 +1,48 @@
 import { formatDayMonth, isOpen, relativeDay, type Job } from "@/lib/jobs";
 import type { Application, ApplicationEvent, ApplicationStage } from "@/lib/seeker-store";
 
-export type ApplicationGroup = "applied" | "viewed" | "shortlisted" | "interview" | "closed";
+/** The seven statuses shared with the employer and admin prototypes. */
+export const applicationStatuses = [
+  "applied",
+  "viewed",
+  "shortlisted",
+  "interviewing",
+  "hired",
+  "rejected",
+  "withdrawn",
+] as const satisfies readonly ApplicationStage[];
 
-export const applicationGroups: { key: ApplicationGroup; label: string }[] = [
-  { key: "applied", label: "Applied" },
-  { key: "viewed", label: "Viewed" },
-  { key: "shortlisted", label: "Shortlisted" },
-  { key: "interview", label: "Interview" },
-  { key: "closed", label: "Closed" },
+export const stageLabels: Record<ApplicationStage, string> = {
+  applied: "Applied",
+  viewed: "Viewed",
+  shortlisted: "Shortlisted",
+  interviewing: "Interviewing",
+  hired: "Hired",
+  rejected: "Rejected",
+  withdrawn: "Withdrawn",
+};
+
+export type ApplicationListFilter = "all" | ApplicationStage;
+
+export const applicationFilters: { key: ApplicationListFilter; label: string }[] = [
+  { key: "all", label: "All" },
+  ...applicationStatuses.map((key) => ({ key, label: stageLabels[key] })),
 ];
 
-export const isEnded = (application: Application) => application.stage === "rejected" || application.stage === "withdrawn";
+export type ApplicationBadgeTone = ApplicationStage;
 
-/** S12 chips: open applications are in progress; rejected, withdrawn and closed jobs are Closed. */
-export const isClosedApplication = (application: Application, job: Job) =>
-  application.stage === "rejected" || application.stage === "withdrawn" || !isOpen(job);
+/** Applied, Viewed, Shortlisted and Interviewing can still be withdrawn. */
+export const canWithdraw = (application: Pick<Application, "stage">) =>
+  application.stage === "applied" ||
+  application.stage === "viewed" ||
+  application.stage === "shortlisted" ||
+  application.stage === "interviewing";
 
-export type ApplicationListFilter = "all" | "progress" | "closed";
+export const isEnded = (application: Pick<Application, "stage">) =>
+  application.stage === "rejected" || application.stage === "withdrawn";
 
-export type ApplicationBadgeTone = "review" | "shortlisted" | "interview" | "rejected" | "withdrawn" | "closed";
-
-/** Status badge on MyApplicationCard and S13. Applied and viewed both read as Under review. */
-export function applicationBadge(application: Application, job: Job): { label: string; tone: ApplicationBadgeTone } {
-  if (application.stage === "rejected") return { label: "Not selected", tone: "rejected" };
-  if (application.stage === "withdrawn") return { label: "Withdrawn", tone: "withdrawn" };
-  if (!isOpen(job)) return { label: "Closed", tone: "closed" };
-  if (application.stage === "shortlisted") return { label: "Shortlisted", tone: "shortlisted" };
-  if (application.stage === "interview") return { label: "Interviewing", tone: "interview" };
-  return { label: "Under review", tone: "review" };
+export function applicationBadge(application: Application): { label: string; tone: ApplicationBadgeTone } {
+  return { label: stageLabels[application.stage], tone: application.stage };
 }
 
 /** Stable display id in the APP-2026-0487 shape. */
@@ -39,47 +53,30 @@ export function applicationDisplayId(application: Application) {
   return `APP-${year}-${1000 + hash}`;
 }
 
-/** Rejected and withdrawn applications, and jobs that stopped hiring, are "Closed". */
-export const groupOf = (application: Application, job: Job): ApplicationGroup =>
-  application.stage === "rejected" || application.stage === "withdrawn" || !isOpen(job) ? "closed" : application.stage;
-
-export const stageLabels: Record<ApplicationStage, string> = {
-  applied: "Applied",
-  viewed: "Viewed",
-  shortlisted: "Shortlisted",
-  interview: "Interview",
-  rejected: "Not selected",
-  withdrawn: "Withdrawn",
-};
-
-export function statusLabel(application: Application, job: Job) {
-  if (isEnded(application)) return stageLabels[application.stage];
-  if (!isOpen(job)) return "Closed";
-  if (application.stage === "interview" && application.interviewOn)
-    return `Interview on ${formatDayMonth(application.interviewOn)}`;
+export function statusLabel(application: Application) {
   return stageLabels[application.stage];
 }
 
 const eventCopy: Record<ApplicationStage, string> = {
-  applied: "Application sent",
+  applied: "Application submitted",
   viewed: "Employer viewed your profile",
   shortlisted: "You were shortlisted",
-  interview: "Interview scheduled",
-  rejected: "The employer chose other candidates",
+  interviewing: "Interview scheduled",
+  hired: "The employer hired you",
+  rejected: "The employer rejected this application",
   withdrawn: "You withdrew this application",
 };
 
 export function eventText(event: ApplicationEvent, application: Application) {
-  if (event.stage === "interview" && application.interviewOn)
+  if (event.stage === "interviewing" && application.interviewOn)
     return `Interview set for ${formatDayMonth(application.interviewOn)}`;
   return eventCopy[event.stage];
 }
 
 /** "Today, 10:30 AM (Sample)" */
-export function eventWhen(event: ApplicationEvent, application: Application) {
+export function eventWhen(event: ApplicationEvent) {
   const day = relativeDay(event.on);
-  const when = event.time ? `${day}, ${event.time}` : day;
-  return when;
+  return event.time ? `${day}, ${event.time}` : day;
 }
 
 /** "Applied 3 days ago" / "Applied today" */
@@ -90,10 +87,11 @@ export function appliedWhen(application: Application) {
 
 export function nextStep(application: Application, job: Job) {
   if (application.stage === "withdrawn")
-    return isOpen(job) ? "You can apply again while the job is open." : "The employer has stopped taking applications for this job.";
+    return isOpen(job) ? "You can apply again while the job is live." : "This job is not accepting applications.";
   if (application.stage === "rejected")
-    return "This one didn't work out. New jobs near you are added every day, so keep applying.";
-  if (!isOpen(job)) return "The employer has stopped taking applications for this job.";
+    return "This application was rejected. New jobs near you are added every day, so keep applying.";
+  if (application.stage === "hired") return `${job.company.name} hired you for this role.`;
+  if (!isOpen(job)) return "This job is not accepting new applications. Your current status is unchanged.";
   switch (application.stage) {
     case "applied":
       return "Employers usually look at new applications within 2–3 days.";
@@ -101,7 +99,7 @@ export function nextStep(application: Application, job: Job) {
       return "If your profile is a match, the employer will shortlist you.";
     case "shortlisted":
       return "The employer may call you to fix an interview time.";
-    case "interview":
+    case "interviewing":
       return application.interviewOn
         ? `Your interview is on ${formatDayMonth(application.interviewOn)}. Carry an ID proof and reach 10 minutes early.`
         : "The employer will share the interview time with you.";

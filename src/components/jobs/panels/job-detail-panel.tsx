@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "@/components/icon";
 import { Tag } from "@/components/jobs/chip";
 import { ApplyButton } from "@/components/jobs/apply-button";
+import { ListingNotice } from "@/components/jobs/listing-notice";
 import { CompanyMark } from "@/components/jobs/job-card";
 import { LocationMap } from "@/components/map";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +17,7 @@ import {
   experienceLabel,
   formatDate,
   formatSalaryRange,
+  jobTitleWithCode,
   listingStatus,
   timeAgo,
   workModes,
@@ -77,17 +79,12 @@ export function JobDetailPanel({
         <IconButton variant="outline" icon="close" label="Close job details" onClick={onBack} iconClassName="size-5" />
       </div>
       <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-6">
-        {status === "expired" && (
-          <Banner tone="error">This job expired. The apply-by date has passed.</Banner>
-        )}
-        {status === "closed" && (
-          <Banner tone="error">This job is closed. The employer is no longer hiring for this role.</Banner>
-        )}
-        {application && job.status === "open" && (
+        {status !== "live" && <ListingNotice status={status} />}
+        {application && status === "live" && (
           <Banner tone="success">You applied on {formatDate(application.appliedOn)}</Banner>
         )}
         <div className="flex flex-col gap-2">
-          <h2 className="text-heading-semibold text-text-primary">{job.title}</h2>
+          <h2 className="text-heading-semibold text-text-primary">{jobTitleWithCode(job)}</h2>
           <div className="flex items-center gap-2">
             <CompanyMark name={job.company.name} className="size-8 rounded-sm text-label-semibold" />
             <span className="text-body-semibold text-brand-primary">{job.company.name}</span>
@@ -108,7 +105,7 @@ export function JobDetailPanel({
               <Icon name="calendar" className="size-4" />
               Posted {timeAgo(job.datePosted)}
             </span>
-            {status === "open" && (
+            {status === "live" && (
               <span className="inline-flex items-center gap-1">
                 <Icon name="calendar" className="size-4" />
                 Apply by {formatDate(job.validThrough)}

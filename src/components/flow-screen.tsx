@@ -116,7 +116,7 @@ export function JobSummaryRow({ job, children }: { job: Job; children?: ReactNod
     <div className="flex items-center gap-3">
       <LogoPlaceholder />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="truncate text-body-semibold text-text-primary">{job.title}</p>
+        <p className="truncate text-body-semibold text-text-primary">{job.code ? `${job.title} (${job.code})` : job.title}</p>
         <p className="truncate text-label-medium text-text-secondary">
           {job.company.name} · {job.company.area}, {job.city.name}
         </p>

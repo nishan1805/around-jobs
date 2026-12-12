@@ -1,4 +1,4 @@
-import { jobPath, type Job } from "@/lib/jobs";
+import { isOpen, jobPath, type Job } from "@/lib/jobs";
 import { absoluteUrl } from "@/lib/site";
 
 // https://developers.google.com/search/docs/appearance/structured-data/job-posting
@@ -16,13 +16,13 @@ export function jobPostingJsonLd(job: Job) {
     "@type": "JobPosting",
     title: job.title,
     description,
-    identifier: { "@type": "PropertyValue", name: job.company.name, value: job.slug },
+    identifier: { "@type": "PropertyValue", name: job.company.name, value: job.code ?? job.slug },
     url: absoluteUrl(jobPath(job)),
     datePosted: job.datePosted,
     validThrough: `${job.validThrough}T23:59:59+05:30`,
     employmentType: job.employmentType,
     industry: job.category,
-    directApply: true,
+    directApply: isOpen(job),
     hiringOrganization: { "@type": "Organization", name: job.company.name },
     jobLocation: {
       "@type": "Place",

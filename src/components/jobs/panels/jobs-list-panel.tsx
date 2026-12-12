@@ -2,11 +2,12 @@
 
 import { FrameJobCardView } from "@/components/jobs/frame-job-card";
 import { JobCard, JobCardSkeleton } from "@/components/jobs/job-card";
+import { ListingStateLinks } from "@/components/jobs/listing-state-links";
 import { Button } from "@/components/ui/button";
 import { EmptyBlock } from "@/components/ui/empty-block";
 import { IconButton } from "@/components/ui/icon-button";
 import { useSeekerActions } from "@/components/auth/use-seeker-actions";
-import { experienceLabel, formatSalaryShort, locationLine, relativeDay, type EmploymentType, type Job } from "@/lib/jobs";
+import { experienceLabel, formatSalaryShort, jobTitleWithCode, locationLine, relativeDay, type EmploymentType, type Job } from "@/lib/jobs";
 import type { FrameJobCard } from "@/lib/seeker-design-seed";
 import { useSeeker } from "@/lib/seeker-store";
 
@@ -28,7 +29,7 @@ function liveListCard(job: Job, from: [number, number]): FrameJobCard {
   const when = relativeDay(job.datePosted);
   return {
     id: job.slug,
-    title: job.title,
+    title: jobTitleWithCode(job),
     company: job.company.name,
     initials: words.slice(0, 2).map((word) => word[0]?.toUpperCase() ?? "").join(""),
     verified: job.company.verified,
@@ -168,6 +169,7 @@ export function JobsListPanel({
                   })}
                 </ul>
               )}
+              {status === "ready" && <ListingStateLinks className="mt-6" />}
             </div>
           </>
         )}

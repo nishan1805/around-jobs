@@ -5,12 +5,11 @@ import { ApplicationStatusBadge } from "./application-status-badge";
 import { Icon } from "@/components/icon";
 import { applicationPath } from "@/components/jobs/apply-button";
 import type { StatusTone } from "@/components/ui/status-pill";
-import { applicationBadge, groupOf } from "@/lib/applications";
-import { employmentTypes, experienceLabel, formatDate, type Job } from "@/lib/jobs";
+import { applicationBadge } from "@/lib/applications";
+import { employmentTypes, experienceLabel, formatDate, jobTitleWithCode, type Job } from "@/lib/jobs";
 import type { Application } from "@/lib/seeker-store";
 
-export const statusTone = (application: Application, job: Job): StatusTone =>
-  application.stage === "rejected" ? "rejected" : groupOf(application, job);
+export const statusTone = (application: Application): StatusTone => application.stage;
 
 function initials(name: string) {
   const parts = name.split(/\s+/).filter((part) => /[A-Za-z]/.test(part));
@@ -25,7 +24,7 @@ function place(job: Job) {
 
 /** Figma MyApplicationCard (2540:36115): logo, role, company, chips, location, date, status, chevron. */
 export function ApplicationCard({ application, job }: { application: Application; job: Job }) {
-  const badge = applicationBadge(application, job);
+  const badge = applicationBadge(application);
   return (
     <Link
       href={applicationPath(job.slug)}
@@ -36,7 +35,7 @@ export function ApplicationCard({ application, job }: { application: Application
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-2">
         <span className="flex flex-col gap-1">
-          <span className="text-body-semibold text-text-primary">{job.title}</span>
+          <span className="text-body-semibold text-text-primary">{jobTitleWithCode(job)}</span>
           <span className="flex items-center gap-1 text-body-sm-regular text-text-secondary">
             {job.company.name}
             {job.company.verified && <Icon name="verified" className="size-5 text-success-700" />}

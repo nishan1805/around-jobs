@@ -7,6 +7,7 @@ import { AppShell } from "@/components/app-shell";
 import { MobileHeader } from "@/components/mobile-header";
 import { Icon } from "@/components/icon";
 import { ApplyButton } from "@/components/jobs/apply-button";
+import { ListingNotice } from "@/components/jobs/listing-notice";
 import { JobCard, VerifiedBadge } from "@/components/jobs/job-card";
 import { Badge } from "@/components/ui/badge";
 import { LocationMap } from "@/components/map";
@@ -15,7 +16,11 @@ import {
   experienceLabel,
   formatDate,
   formatSalary,
+  formatSalaryShort,
   isOpen,
+  jobRouteKeys,
+  jobTitleWithCode,
+  LISTING_STATUS_LABEL,
   listingStatus,
   workModes,
   getAllJobs,
@@ -30,7 +35,7 @@ export const instant = false;
 
 export async function generateStaticParams() {
   const jobs = await getAllJobs();
-  return jobs.map((job) => ({ city: job.city.slug, jobSlug: job.slug }));
+  return jobs.flatMap((job) => jobRouteKeys(job).map((jobSlug) => ({ city: job.city.slug, jobSlug })));
 }
 
 export async function generateMetadata({ params }: PageProps<"/jobs/[city]/[jobSlug]">): Promise<Metadata> {
@@ -56,6 +61,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[city]/[jobSl
   const companyJobs = allJobs.filter((other) => other.company.slug === job.company.slug);
   const moreAtCompany = companyJobs.filter((other) => other.slug !== job.slug && isOpen(other));
   const pay = job.salaryDisclosed ? formatSalary(job.salary) : "Salary not disclosed";
+  const status = listingStatus(job);
 
   const facts = [
     { label: "Job type", value: employmentTypes[job.employmentType] },
@@ -63,7 +69,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[city]/[jobSl
     { label: "Experience", value: experienceLabel(job.experience) },
     { label: "Category", value: job.category },
     { label: "Posted", value: formatDate(job.datePosted) },
-    { label: "Apply by", value: formatDate(job.validThrough) },
+    { label: status === "live" ? "Apply by" : "Listing", value: status === "live" ? formatDate(job.validThrough) : LISTING_STATUS_LABEL[status] },
   ];
 
   return (
@@ -103,14 +109,14 @@ export default async function JobPage({ params }: PageProps<"/jobs/[city]/[jobSl
           <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_18rem] md:gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-8">
             <article className="flex flex-col gap-8 rounded-xl border bg-surface-default p-5 md:p-8">
               <header className="flex flex-col gap-3">
+                {status !== "live" && <ListingNotice status={status} />}
                 <div className="flex flex-wrap items-center gap-1.5">
                   <Badge type="employment">{employmentTypes[job.employmentType]}</Badge>
                   <Badge type="mode">{workModes[job.workMode]}</Badge>
                   <Badge type="experience">{experienceLabel(job.experience)}</Badge>
-                  {job.status === "expired" && <Badge type="expired">Expired</Badge>}
-                  {job.status === "closed" && <Badge type="closed">Closed</Badge>}
+                  {job.code && <Badge type="mode">{job.code}</Badge>}
                 </div>
-                <h1 className="text-heading-semibold text-text-primary md:text-display-small-semibold">{job.title}</h1>
+                <h1 className="text-heading-semibold text-text-primary md:text-display-small-semibold">{jobTitleWithCode(job)}</h1>
                 <p className="flex flex-wrap items-center gap-2 text-subheading-medium text-text-secondary">
                   {job.company.name}
                   <VerifiedBadge verified={job.company.verified} />
@@ -156,7 +162,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[city]/[jobSl
                     </div>
                   ))}
                 </dl>
-                <ApplyButton jobSlug={job.slug} status={listingStatus(job)} className="hidden w-full md:inline-flex" />
+                <ApplyButton jobSlug={job.slug} status={status} className="hidden w-full md:inline-flex" />
               </div>
 
               {moreAtCompany.length > 0 && (
@@ -175,9 +181,11 @@ export default async function JobPage({ params }: PageProps<"/jobs/[city]/[jobSl
       <div className="relative z-20 flex shrink-0 items-center justify-between gap-3 border-t bg-surface-default px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
         <div className="flex min-w-0 flex-col">
           <span className="text-label-medium text-text-tertiary">Salary</span>
-          <span className="truncate text-body-sm-semibold text-text-primary">{pay}</span>
+          <span className="truncate text-body-sm-semibold text-text-primary">
+            {job.salaryDisclosed ? formatSalaryShort(job.salary) : "Not disclosed"}
+          </span>
         </div>
-        <ApplyButton jobSlug={job.slug} status={listingStatus(job)} />
+        <ApplyButton jobSlug={job.slug} status={status} />
       </div>
     </AppShell>
   );

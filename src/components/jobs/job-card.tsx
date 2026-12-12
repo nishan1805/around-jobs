@@ -14,6 +14,9 @@ import {
   formatSalaryShort,
   isOpen,
   jobPath,
+  jobTitleWithCode,
+  LISTING_STATUS_LABEL,
+  listingStatus,
   locationLine,
   timeAgo,
   type Job,
@@ -120,7 +123,7 @@ export function JobCard({
             }}
             className="rounded-md outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-3 focus-visible:after:ring-brand-primary/40"
           >
-            {job.title}
+            {jobTitleWithCode(job)}
           </Link>
         </h3>
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
@@ -160,9 +163,11 @@ export function JobCard({
           </div>
           {applied && <Badge type="applied">Applied</Badge>}
           {isOpen(job) ? (
-            <ApplyButton jobSlug={job.slug} status={job.status} className="relative z-1 shrink-0" />
+            <ApplyButton jobSlug={job.slug} status="live" className="relative z-1 shrink-0" />
           ) : (
-            <Badge type={job.status === "expired" ? "expired" : "closed"}>{job.status === "expired" ? "Expired" : "Closed"}</Badge>
+            <Badge type={listingStatus(job) === "expired" ? "expired" : listingStatus(job) === "paused" ? "paused" : "closed"}>
+              {LISTING_STATUS_LABEL[listingStatus(job)]}
+            </Badge>
           )}
         </div>
       )}

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 /** Furthest stepper step the application reached (rejected ones keep their last step). */
 export function reachedStep(application: Application) {
+  if (application.stage === "hired") return applicationStages.length;
   const stages = [application.stage, ...application.history.map((event) => event.stage)];
   return Math.max(0, ...stages.map((stage) => applicationStages.indexOf(stage as (typeof applicationStages)[number])));
 }

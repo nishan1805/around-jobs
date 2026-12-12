@@ -286,7 +286,7 @@ export function DesignJobDetailPanel({
             {state.button}
           </Button>
         ) : (
-          <ApplyButton jobSlug={SAMPLE_APPLY_SLUG} status="open" className="w-full" />
+          <ApplyButton jobSlug={SAMPLE_APPLY_SLUG} status="live" className="w-full" />
         )}
       </div>
     </MapPanel>

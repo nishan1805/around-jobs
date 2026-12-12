@@ -16,7 +16,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, TextInput } from "@/components/ui/dialog";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { maskPhone } from "@/lib/auth-store";
-import { jobPath, type Job } from "@/lib/jobs";
+import { jobPath, jobTitleWithCode, listingStatus, unavailableMessage, type Job } from "@/lib/jobs";
+import { DEMO_SEEKER_NAME } from "@/lib/auth-store";
+import { profileBasicSeed } from "@/lib/seeker-design-seed";
 import { activeApplicationFor, seekerActions, useSeeker, type Submission } from "@/lib/seeker-store";
 import { cn } from "@/lib/utils";
 
@@ -91,7 +93,8 @@ export function ApplyFlow({ job }: { job: Job }) {
     );
   }
 
-  if (phase !== "sent" && (existing || job.status !== "open")) {
+  const listing = listingStatus(job);
+  if (phase !== "sent" && (existing || listing !== "live")) {
     return (
       <FlowScreen active="jobs" title="Apply" back={jobPath(job)}>
         <JobSummaryRow job={job} />
@@ -101,14 +104,14 @@ export function ApplyFlow({ job }: { job: Job }) {
           body={
             existing
               ? "Track the status of this application in My applications."
-              : "The employer has stopped hiring for this role. Similar jobs near you are on the map."
+              : (unavailableMessage(listing) ?? "This job is not accepting applications.")
           }
           action={
             <Link
               href={existing ? applicationPath(job.slug) : "/"}
               className={buttonVariants({ variant: "default" })}
             >
-              {existing ? "View application" : "Find similar jobs"}
+              {existing ? "View application" : "Browse open jobs"}
             </Link>
           }
         />
@@ -116,16 +119,17 @@ export function ApplyFlow({ job }: { job: Job }) {
     );
   }
 
+  const demo = user.name === DEMO_SEEKER_NAME;
   const data: Submission = form ?? {
     name: user.name ?? "",
     phone: user.phone,
-    email: "",
-    location: user.city ?? "",
-    latestTitle: "",
-    latestCompany: "",
-    experience: "",
-    education: "Class 12",
-    skills: [],
+    email: demo ? profileBasicSeed.email : "",
+    location: user.city ?? (demo ? profileBasicSeed.location : ""),
+    latestTitle: demo ? profileBasicSeed.headline : "",
+    latestCompany: demo ? "Public Works Department, Raipur" : "",
+    experience: demo ? "2 years" : "",
+    education: demo ? "Graduate" : "Class 12",
+    skills: demo ? ["Site supervision", "AutoCAD", "Quantity estimation"] : [],
     resumeName: user.resumeName,
     resumeKb: user.resumeName ? 240 : null,
     coverNote: "",
@@ -178,7 +182,7 @@ export function ApplyFlow({ job }: { job: Job }) {
         className="justify-center md:py-10"
         footer={
           <>
-            <Link href={applicationPath(job.slug)} className={cn(buttonVariants({ shape: "rect" }), "w-full")}>
+            <Link href="/applications" className={cn(buttonVariants({ shape: "rect" }), "w-full")}>
               View my applications
             </Link>
             <Link href="/" className={cn(buttonVariants({ variant: "outline", shape: "rect" }), "w-full")}>
@@ -191,10 +195,11 @@ export function ApplyFlow({ job }: { job: Job }) {
           <span className="mb-2 flex size-16 items-center justify-center rounded-full bg-success-50 text-text-primary">
             <Icon name="checkCircle" className="size-6" />
           </span>
-          <h1 className="text-heading-semibold text-text-primary">Application sent</h1>
+          <h1 className="text-heading-semibold text-text-primary">Application submitted</h1>
           <p className="text-body-sm-regular text-text-secondary">
-            {job.title} · {job.company.name}
+            {jobTitleWithCode(job)} · {job.company.name}
           </p>
+          <p className="text-body-sm-regular text-text-secondary">It is now under Applied in My Applications.</p>
         </div>
         <section className="flex flex-col gap-3 pt-4">
           <h2 className="text-body-semibold text-text-primary">What happens next</h2>

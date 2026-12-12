@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
-import type { JobStatus } from "@/lib/jobs";
+import { type JobStatus } from "@/lib/jobs";
 import { activeApplicationFor, useSeeker } from "@/lib/seeker-store";
 import { cn } from "@/lib/utils";
 
@@ -29,11 +29,11 @@ export function ApplyButton({
   const { requireAuth } = useAuth();
   const applied = activeApplicationFor(seeker, jobSlug) !== null;
 
-  if (status !== "open") {
+  if (status !== "live") {
     return (
-      <Button shape="rect" disabled className={cn("bg-grey-100 text-text-disabled opacity-100", className)}>
-        {status === "expired" ? "Applications closed" : "Position closed"}
-      </Button>
+      <Link href="/" className={cn(buttonVariants({ variant: "outline", shape: "rect" }), className)}>
+        Browse open jobs
+      </Link>
     );
   }
   if (applied) {
